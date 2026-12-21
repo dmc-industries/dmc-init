@@ -13,15 +13,28 @@
 ;;   panel  : #1a0f00
 ;;   bg     : #000000
 
+;; v2 (2026-12-21):
+;; - No italic anywhere.  On a terminal without italics Emacs draws italic
+;;   text as "dim" (half brightness), which made comments unreadable.
+;; - The panel shade (current line, diff backgrounds) has a fallback for
+;;   256-color terminals.  There "#1a0f00" was rounded to dark red.
+
 (deftheme hercules
   "Amber monochrome theme, Hercules/amber-CRT style.")
 
-(let ((bright "#ffb000")
-      (normal "#e08800")
-      (dim    "#a06000")
-      (faint  "#5c3800")
-      (panel  "#1a0f00")
-      (bg     "#000000"))
+(let* ((bright "#ffb000")
+       (normal "#e08800")
+       (dim    "#a06000")
+       (faint  "#5c3800")
+       (panel  "#1a0f00")
+       (bg     "#000000")
+       ;; Comment text.  Too dark for you?  Use "#c07400" here.
+       (comment dim)
+       ;; Panel on terminals with fewer than 16M colors: a dark gray that
+       ;; exists in the 256-color table, so it is not rounded to red.
+       (panel-256 "#303030")
+       ;; Matches the GUI and true-color terminals.
+       (tc '((class color) (min-colors 16777216))))
 
   (custom-theme-set-faces
    'hercules
@@ -30,11 +43,14 @@
    `(default        ((t (:foreground ,normal :background ,bg))))
    `(cursor         ((t (:background ,bright))))
    `(region         ((t (:foreground ,bg :background ,normal))))
-   `(hl-line        ((t (:background ,panel))))
+   `(hl-line        ((,tc (:background ,panel))
+                     (t   (:background ,panel-256))))
    `(fringe         ((t (:foreground ,faint :background ,bg))))
    `(vertical-border ((t (:foreground ,dim))))
    `(line-number    ((t (:foreground ,dim :background ,bg))))
-   `(line-number-current-line ((t (:foreground ,bright :background ,panel :weight bold))))
+   `(line-number-current-line
+     ((,tc (:foreground ,bright :background ,panel :weight bold))
+      (t   (:foreground ,bright :background ,panel-256 :weight bold))))
    `(mode-line      ((t (:foreground ,bg :background ,normal :weight bold :box nil))))
    `(mode-line-inactive ((t (:foreground ,bg :background ,dim :box nil))))
    `(minibuffer-prompt ((t (:foreground ,bright :weight bold))))
@@ -54,10 +70,10 @@
    `(lazy-highlight ((t (:foreground ,bg :background ,dim))))
    `(match          ((t (:foreground ,bg :background ,normal))))
 
-   ;; ---- Syntax — monochrome discipline: brightness + bold/italic only ------
-   `(font-lock-comment-face       ((t (:foreground ,dim :slant italic))))
-   `(font-lock-comment-delimiter-face ((t (:foreground ,dim :slant italic))))
-   `(font-lock-doc-face           ((t (:foreground ,dim :slant italic))))
+   ;; ---- Syntax — monochrome discipline: brightness + bold only -------------
+   `(font-lock-comment-face       ((t (:foreground ,comment :slant normal))))
+   `(font-lock-comment-delimiter-face ((t (:foreground ,comment :slant normal))))
+   `(font-lock-doc-face           ((t (:foreground ,comment :slant normal))))
    `(font-lock-string-face        ((t (:foreground ,bright))))
    `(font-lock-constant-face      ((t (:foreground ,bright))))
    `(font-lock-number-face        ((t (:foreground ,bright))))
@@ -76,7 +92,7 @@
    ;; ---- Dired / ibuffer ----------------------------------------------------
    `(dired-directory ((t (:foreground ,bright :weight bold))))
    `(dired-header    ((t (:foreground ,bright :weight bold))))
-   `(dired-symlink   ((t (:foreground ,normal :slant italic))))
+   `(dired-symlink   ((t (:foreground ,normal :underline t))))
    `(dired-ignored   ((t (:foreground ,faint))))
 
    ;; ---- Compile pane -------------------------------------------------------
@@ -88,11 +104,15 @@
    `(compilation-mode-line-fail ((t (:foreground ,bright :weight bold))))
 
    ;; ---- Diff ---------------------------------------------------------------
-   `(diff-added     ((t (:foreground ,bright :background ,panel))))
+   `(diff-added     ((,tc (:foreground ,bright :background ,panel))
+                     (t   (:foreground ,bright :background ,panel-256))))
    `(diff-removed   ((t (:foreground ,faint))))
-   `(diff-changed   ((t (:background ,panel))))
+   `(diff-changed   ((,tc (:background ,panel))
+                     (t   (:background ,panel-256))))
    `(diff-header    ((t (:foreground ,bright :weight bold))))
-   `(diff-file-header ((t (:foreground ,bright :weight bold :background ,panel))))))
+   `(diff-file-header
+     ((,tc (:foreground ,bright :weight bold :background ,panel))
+      (t   (:foreground ,bright :weight bold :background ,panel-256))))))
 
 (provide-theme 'hercules)
 ;;; hercules-theme.el ends here

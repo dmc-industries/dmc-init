@@ -4,6 +4,13 @@
 ;; Display
 ;; ============================================================================
 
+;; Compilation
+(global-set-key (kbd "<f5>") #'project-compile)
+(global-set-key (kbd "<f6>") #'recompile)
+
+;; Disable autosave turds
+(setq create-lockfiles nil)
+
 ;; Line numbers everywhere
 (global-display-line-numbers-mode 1)
 
