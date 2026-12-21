@@ -18,8 +18,26 @@ alias cld='claude --dangerously-skip-permissions'
 
 export PATH="$PATH:$HOME/.local/bin"
 
-# Use Bitwarden's SSH agent when it's running
-[[ -S "$HOME/.bitwarden-ssh-agent.sock" ]] && export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
+# Use Bitwarden desktop's SSH agent when it's actually answering
+# (ssh-add -l exits 0 = has keys, 1 = no keys, 2 = can't connect; the socket
+# file lingers after the desktop app exits, so -S alone isn't enough)
+SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock" ssh-add -l &>/dev/null
+[[ $? -ne 2 ]] && export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
+
+# Console fallback: unlock the vault with the bw CLI and load its SSH key
+# items (type 5) into a regular ssh-agent. Needs bitwarden-cli and jq.
+bw-ssh() {
+    local session key
+    session="$(bw unlock --raw)" || return
+    export BW_SESSION="$session"
+    ssh-add -l &>/dev/null
+    if [[ $? -eq 2 ]]; then
+        eval "$(ssh-agent -s)" >/dev/null
+    fi
+    while IFS= read -r -d '' key; do
+        ssh-add - <<<"$key"
+    done < <(bw list items | jq -j '.[] | select(.type==5) | .sshKey.privateKey + "\u0000"')
+}
 
 if [ "$TERM" = "linux" ]; then
     printf '\e]P0000000'   # black (bg)
