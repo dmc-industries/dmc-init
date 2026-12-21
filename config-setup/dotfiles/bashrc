@@ -58,3 +58,7 @@ if [ "$TERM" = "linux" ]; then
     printf '\e]PFffb000'
     clear
 fi
+
+# opencode
+export PATH=/home/dawid/.opencode/bin:$PATH
+export GH_TOKEN="$(cat ~/.config/gh/token)"
