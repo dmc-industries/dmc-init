@@ -1,0 +1,39 @@
+#
+# ~/.bashrc
+#
+
+# If not running interactively, don't do anything
+[[ $- != *i* ]] && return
+
+alias ls='ls --color=auto'
+alias grep='grep --color=auto'
+PS1='[\u@\h \W]\$ '
+
+# X11 (your XFCE session)
+alias pbcopy='xclip -selection clipboard'
+alias pbpaste='xclip -selection clipboard -o'
+
+alias emacs='emacs -nw'
+alias cld='claude --dangerously-skip-permissions'
+
+export PATH="$PATH:$HOME/.local/bin"
+
+if [ "$TERM" = "linux" ]; then
+    printf '\e]P0000000'   # black (bg)
+    printf '\e]P1a06000'   # red     -> dim amber
+    printf '\e]P2a06000'   # green
+    printf '\e]P3e08800'   # yellow  -> normal amber
+    printf '\e]P4a06000'   # blue
+    printf '\e]P5a06000'   # magenta
+    printf '\e]P6a06000'   # cyan
+    printf '\e]P7e08800'   # white   -> normal amber (default fg)
+    printf '\e]P85c3800'   # bright black
+    printf '\e]P9ffb000'   # bright red -> bright amber
+    printf '\e]PAffb000'
+    printf '\e]PBffb000'
+    printf '\e]PCffb000'
+    printf '\e]PDffb000'
+    printf '\e]PEffb000'
+    printf '\e]PFffb000'
+    clear
+fi

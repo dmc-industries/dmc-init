@@ -1,9 +1,0 @@
-{
-  "name": "dmc",
-  "version": "0.1.0",
-  "description": "BEADS workflow + ZFC architecture patterns for Claude Code sessions",
-  "repository": "https://github.com/dmc-industries/dmc-init",
-  "author": {
-    "name": "dmc"
-  }
-}
