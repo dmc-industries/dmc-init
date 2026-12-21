@@ -18,6 +18,9 @@ alias cld='claude --dangerously-skip-permissions'
 
 export PATH="$PATH:$HOME/.local/bin"
 
+# Use Bitwarden's SSH agent when it's running
+[[ -S "$HOME/.bitwarden-ssh-agent.sock" ]] && export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
+
 if [ "$TERM" = "linux" ]; then
     printf '\e]P0000000'   # black (bg)
     printf '\e]P1a06000'   # red     -> dim amber
