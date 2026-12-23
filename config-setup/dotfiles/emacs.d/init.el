@@ -8,6 +8,12 @@
 (global-set-key (kbd "<f5>") #'project-compile)
 (global-set-key (kbd "<f6>") #'recompile)
 
+;; Show compile output in a short full-width window at the bottom
+(setq display-buffer-alist
+      '(("\\*compilation\\*"
+         (display-buffer-at-bottom)
+         (window-height . 0.3))))
+
 ;; Disable autosave turds
 (setq create-lockfiles nil)
 
