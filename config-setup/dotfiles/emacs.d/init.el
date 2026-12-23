@@ -14,6 +14,15 @@
          (display-buffer-at-bottom)
          (window-height . 0.3))))
 
+(defun my/close-compilation-window ()
+  "Close the window showing the compilation buffer."
+  (interactive)
+  (if-let* ((win (get-buffer-window "*compilation*" t)))
+      (delete-window win)
+    (user-error "No compilation window")))
+
+(global-set-key (kbd "<f7>") #'my/close-compilation-window)
+
 ;; Disable autosave turds
 (setq create-lockfiles nil)
 
