@@ -18,11 +18,13 @@ alias cld='claude --dangerously-skip-permissions'
 
 export PATH="$PATH:$HOME/.local/bin"
 
-# Use Bitwarden desktop's SSH agent when it's actually answering
-# (ssh-add -l exits 0 = has keys, 1 = no keys, 2 = can't connect; the socket
-# file lingers after the desktop app exits, so -S alone isn't enough)
-SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock" ssh-add -l &>/dev/null
-[[ $? -ne 2 ]] && export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
+# Use Bitwarden desktop's SSH agent when the app is actually running.
+# Don't probe it with ssh-add -l here: connecting to the agent from every
+# interactive shell makes Bitwarden pop up an unlock prompt when locked.
+# The socket file lingers after the desktop app exits, so check the process too.
+if [[ -S "$HOME/.bitwarden-ssh-agent.sock" ]] && pgrep -f '/usr/lib/bitwarden/app.asar' >/dev/null; then
+    export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
+fi
 
 # Console fallback: unlock the vault with the bw CLI and load its SSH key
 # items (type 5) into a regular ssh-agent. Needs bitwarden-cli and jq.
