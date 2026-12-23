@@ -6,7 +6,16 @@
 
 ;; Compilation
 (global-set-key (kbd "<f5>") #'project-compile)
-(global-set-key (kbd "<f6>") #'recompile)
+
+(defun my/sanitize-compile ()
+  "Build and run the sanitizer binary in the project root."
+  (interactive)
+  (require 'project)
+  (let ((default-directory (project-root (project-current t)))
+        (compile-command "./build.sh --sanitize && ./build/pqx-asan"))
+    (compile compile-command)))
+
+(global-set-key (kbd "<f6>") #'my/sanitize-compile)
 
 ;; Show compile output in a short full-width window at the bottom
 (setq display-buffer-alist
