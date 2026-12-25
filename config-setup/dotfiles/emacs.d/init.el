@@ -23,6 +23,9 @@
          (display-buffer-at-bottom)
          (window-height . 0.3))))
 
+;; Don't truncate long lines in compilation output
+(setq compilation-max-output-line-length nil)
+
 (defun my/close-compilation-window ()
   "Close the window showing the compilation buffer."
   (interactive)
