@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Install dotfiles (Vim and Emacs) and set up the Caps Lock/Ctrl swap on Windows.
+    Install dotfiles (Vim and Emacs) on Windows.
 
 .DESCRIPTION
     Copies the Windows-relevant files from .\dotfiles into $HOME.
@@ -17,34 +17,19 @@
       emacs.d\init.el                  -> ~\.emacs.d\init.el
       emacs.d\themes\hercules-theme.el -> ~\.emacs.d\themes\hercules-theme.el
 
-    By default this also swaps Caps Lock and Left Ctrl system-wide using the
-    Scancode Map value under:
-      HKLM\SYSTEM\CurrentControlSet\Control\Keyboard Layout
-    That registry write needs an elevated PowerShell, and the swap takes effect
-    after logging off or restarting Windows.
-
 .PARAMETER DryRun
-    Show what would be changed without modifying any files or the registry.
-
-.PARAMETER SkipKeyboardRemap
-    Do not touch the Caps Lock <-> Left Ctrl scancode mapping.
+    Show what would be changed without modifying any files.
 
 .EXAMPLE
-    # Run from an elevated PowerShell to install dotfiles and swap Caps Lock/Ctrl
     .\setup.ps1
 
 .EXAMPLE
     .\setup.ps1 -DryRun
-    Preview which files and registry changes would be made.
-
-.EXAMPLE
-    .\setup.ps1 -SkipKeyboardRemap
-    Install only the dotfiles.
+    Preview which files would be changed.
 #>
 [CmdletBinding()]
 param(
-    [switch]$DryRun,
-    [switch]$SkipKeyboardRemap
+    [switch]$DryRun
 )
 
 Set-StrictMode -Version Latest
@@ -61,17 +46,6 @@ $FileMap = @(
     @{ Source = 'vim\colors\hercules.vim'; Target = 'vimfiles\colors\hercules.vim' }
     @{ Source = 'emacs.d\init.el'; Target = '.emacs.d\init.el' }
     @{ Source = 'emacs.d\themes\hercules-theme.el'; Target = '.emacs.d\themes\hercules-theme.el' }
-)
-
-# Scancode Map: Caps Lock (0x3A) <-> Left Ctrl (0x1D).
-# Layout: 8 zero bytes, 4-byte entry count (2 mappings + terminator), mappings, terminator.
-$KeyboardLayoutKey = 'SYSTEM\CurrentControlSet\Control\Keyboard Layout'
-$CapsCtrlScancodeMap = [byte[]]@(
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x03, 0x00, 0x00, 0x00,
-    0x3A, 0x00, 0x1D, 0x00,
-    0x1D, 0x00, 0x3A, 0x00,
-    0x00, 0x00, 0x00, 0x00
 )
 
 function Test-BytesEqual {
@@ -126,12 +100,6 @@ function Test-EntryExists {
     }
 }
 
-function Test-IsAdministrator {
-    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
-    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
-    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-}
-
 function Ensure-Directory {
     param(
         [Parameter(Mandatory = $true)]
@@ -143,67 +111,11 @@ function Ensure-Directory {
     }
 }
 
-function Get-ScancodeMapValue {
-    $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($KeyboardLayoutKey, $false)
-    if ($null -eq $key) {
-        return $null
-    }
-    try {
-        $value = $key.GetValue('Scancode Map', $null)
-        if ($null -eq $value) {
-            return $null
-        }
-        if ($value -isnot [byte[]]) {
-            throw "Existing 'Scancode Map' registry value is not REG_BINARY; refusing to overwrite it."
-        }
-        # Leading comma keeps PowerShell from unrolling the byte array.
-        return ,$value
-    }
-    finally {
-        $key.Close()
-    }
-}
-
-function Set-ScancodeMapValue {
-    param(
-        [Parameter(Mandatory = $true)]
-        [byte[]]$Bytes
-    )
-
-    $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($KeyboardLayoutKey, $true)
-    if ($null -eq $key) {
-        $key = [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey($KeyboardLayoutKey)
-    }
-    if ($null -eq $key) {
-        throw "Could not open registry key: HKLM\$KeyboardLayoutKey"
-    }
-    try {
-        $key.SetValue('Scancode Map', $Bytes, [Microsoft.Win32.RegistryValueKind]::Binary)
-    }
-    finally {
-        $key.Close()
-    }
-}
-
 # Validate every source up front so a broken checkout fails before any changes.
 foreach ($entry in $FileMap) {
     $source = Join-Path -Path $DotfilesDir -ChildPath $entry.Source
     if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
         throw "Missing dotfile source: $source"
-    }
-}
-
-# Check the keyboard remap state early so an elevation problem fails before any changes.
-$keyboardRemapRequested = -not $SkipKeyboardRemap
-$existingScancodeMap = $null
-$keyboardRemapNeedsUpdate = $false
-
-if ($keyboardRemapRequested) {
-    $existingScancodeMap = Get-ScancodeMapValue
-    $keyboardRemapNeedsUpdate = -not (Test-BytesEqual -A $existingScancodeMap -B $CapsCtrlScancodeMap)
-
-    if ($keyboardRemapNeedsUpdate -and -not $DryRun -and -not (Test-IsAdministrator)) {
-        throw 'Swapping Caps Lock and Left Ctrl writes to HKLM and requires an elevated PowerShell. Re-run as Administrator, or pass -SkipKeyboardRemap.'
     }
 }
 
@@ -256,39 +168,11 @@ foreach ($entry in $FileMap) {
     Write-Host ("installed  {0}" -f $displayTarget)
 }
 
-if (-not $keyboardRemapRequested) {
-    Write-Host 'skipped    Caps Lock <-> Left Ctrl remap (-SkipKeyboardRemap)'
-}
-elseif (-not $keyboardRemapNeedsUpdate) {
-    Write-Host 'unchanged  Caps Lock <-> Left Ctrl remap'
-}
-elseif ($DryRun) {
-    if ($null -ne $existingScancodeMap) {
-        $registryBackup = Join-Path -Path $backupDir -ChildPath 'ScancodeMap.bin'
-        Write-Host ("would back up  existing Scancode Map  (to {0})" -f $registryBackup)
-    }
-    Write-Host 'would install  Caps Lock <-> Left Ctrl remap  (HKLM registry; log off or restart to apply)'
-}
-else {
-    if ($null -ne $existingScancodeMap) {
-        Ensure-Directory -Path $backupDir
-        $registryBackup = Join-Path -Path $backupDir -ChildPath 'ScancodeMap.bin'
-        [System.IO.File]::WriteAllBytes($registryBackup, $existingScancodeMap)
-        $backedUpAny = $true
-        Write-Host ("backed up  existing Scancode Map  (to {0})" -f $registryBackup)
-    }
-    Set-ScancodeMapValue -Bytes $CapsCtrlScancodeMap
-    Write-Host 'installed  Caps Lock <-> Left Ctrl remap  (log off or restart Windows to apply)'
-}
-
 if ($backedUpAny) {
     Write-Host ("Backups saved in {0}" -f $backupDir)
 }
 if ($DryRun) {
     Write-Host 'Dry run complete. No changes were made.'
-}
-elseif ($keyboardRemapRequested -and $keyboardRemapNeedsUpdate) {
-    Write-Host 'Done. Restart Vim or Emacs to pick up the new configuration, and log off or restart Windows to activate the Caps Lock/Ctrl swap.'
 }
 else {
     Write-Host 'Done. Restart Vim or Emacs to pick up the new configuration.'
