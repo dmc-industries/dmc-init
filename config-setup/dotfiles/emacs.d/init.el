@@ -91,6 +91,7 @@
 (setq recentf-max-saved-items 50)
 
 ;; Remember minibuffer history and the last compile command across restarts
+(require 'savehist)
 (add-to-list 'savehist-additional-variables 'compile-command)
 (savehist-mode 1)
 
