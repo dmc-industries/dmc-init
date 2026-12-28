@@ -5,6 +5,9 @@
 ;; ============================================================================
 
 ;; Compilation
+;; Treat a directory with a .project file as its own project root, even
+;; when it sits inside a larger git repo.
+(setq project-vc-extra-root-markers '(".project"))
 (global-set-key (kbd "<f5>") #'project-compile)
 
 (defun my/sanitize-compile ()
@@ -25,6 +28,10 @@
 
 ;; Don't truncate long lines in compilation output
 (setq compilation-max-output-line-length nil)
+
+;; Render compiler ANSI color codes instead of showing ^[[0m garbage
+(require 'ansi-color)
+(add-hook 'compilation-filter-hook #'ansi-color-compilation-filter)
 
 (defun my/close-compilation-window ()
   "Close the window showing the compilation buffer."
@@ -83,7 +90,8 @@
 (recentf-mode 1)
 (setq recentf-max-saved-items 50)
 
-;; Remember minibuffer history across restarts
+;; Remember minibuffer history and the last compile command across restarts
+(add-to-list 'savehist-additional-variables 'compile-command)
 (savehist-mode 1)
 
 ;; Remember cursor position in files
@@ -152,6 +160,34 @@
 ;; Show trailing whitespace in programming buffers
 (add-hook 'prog-mode-hook
           (lambda () (setq show-trailing-whitespace t)))
+
+;; ============================================================================
+;; Clipboard (terminal Emacs on X11)
+;; ============================================================================
+
+;; xfce4-terminal (VTE) has no OSC 52, so tty Emacs can't reach the X
+;; clipboard on its own. Shell out to xclip when it is installed.
+(when (and (not (display-graphic-p))
+           (getenv "DISPLAY")
+           (executable-find "xclip"))
+  (defun my/xclip-copy (text)
+    (let ((coding-system-for-write 'utf-8-unix))
+      (with-temp-buffer
+        (insert text)
+        (call-process-region (point-min) (point-max)
+                             "xclip" nil nil nil
+                             "-selection" "clipboard"))))
+
+  (defun my/xclip-paste ()
+    (let ((coding-system-for-read 'utf-8-unix))
+      (with-temp-buffer
+        (when (eq 0 (call-process "xclip" nil t nil
+                                  "-selection" "clipboard" "-o"))
+          (let ((text (buffer-string)))
+            (unless (string-empty-p text) text))))))
+
+  (setq interprogram-cut-function #'my/xclip-copy
+        interprogram-paste-function #'my/xclip-paste))
 
 ;; ============================================================================
 ;; Theme
